@@ -408,7 +408,7 @@ function zahl(n){
  const t=Math.floor(n/1000),r=n%1000;return (t>1?zahl(t)+'-':'')+'mille'+(r?'-'+zahl(r):'');
 }
 const reihe=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
-const ZAHLEN=[reihe(0,6),reihe(7,12),reihe(13,20),reihe(21,39),reihe(40,59),reihe(60,69),reihe(70,79),reihe(80,89),reihe(90,99),reihe(100,110),[200,202,300,303,400,404,500,505,600,606,700,707,800,808,900],[1000,2000,2200,1e6,2e6,80,71,99,61,16]];
+const ZAHLEN=[reihe(0,6),reihe(7,12),reihe(13,20),reihe(21,39),reihe(40,59),reihe(60,69),reihe(70,79),reihe(80,89),reihe(90,100),[16,21,44,61,70,71,75,80,81,90,91,96,99,100]];
 function zahlWort(n){
  const de=String(n).replace(/\B(?=(\d{3})+$)/g,' ');
  let f=n==1e6?['un million']:n==2e6?['deux millions']:n==101?['cent-un','cent-et-un']:[zahl(n)];
