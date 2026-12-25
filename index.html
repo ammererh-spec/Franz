@@ -28,8 +28,8 @@ h1{font-size:clamp(28px,5vw,46px);color:#e4572e;text-shadow:3px 3px 0 #ffd23f}
 p{line-height:1.5;margin:8px 0}
 #mFig{height:66px;image-rendering:pixelated;vertical-align:middle;margin-right:14px}
 #menue{background:#4aa8e0}
-#menue .karte{width:min(980px,100%)}
-.welten{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin:16px 0}
+#menue .karte{width:min(1200px,100%)}
+.welten{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin:16px 0}
 .welt{border:3px solid #2a1a2e;border-radius:10px;padding:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
 .welt h2{font-size:18px;margin:0}
 .welt .streif{height:12px;border-radius:4px;border:2px solid #2a1a2e}
@@ -109,7 +109,7 @@ body:not(.ziffern) #kb div:first-child{display:none}.ziffern #kb button{height:c
 <p>Öffne alle Kisten und schreib das Wort auf Französisch. Dann ist die Etappe geschafft.</p>
 <div class="welten" id="welten"></div>
 <div id="finale"></div>
-<p class="tasten">Jede Welt ist ein anderes Spiel. Gelöste Kisten bleiben immer offen, auch wenn alle Herzen weg sind. Ist eine Kiste gesperrt, löse zuerst ein anderes Wort.<br>Im Jump ’n’ Run kannst du auf Gegner draufspringen, nur auf Igel nicht, die musst du abschießen. Ruft ein Vogel „!“, stürzt er gleich herab. Rissige Plattformen brechen ab.</p>
+<p class="tasten">Jede Welt ist ein anderes Spiel. Gelöste Kisten bleiben immer offen, auch wenn alle Herzen weg sind. Ist eine Kiste gesperrt, löse zuerst ein anderes Wort.<br>Im Jump ’n’ Run kannst du auf Gegner draufspringen, nur auf Igel nicht, die musst du abschießen. Ruft ein Vogel „!“, stürzt er gleich herab. Rissige Plattformen brechen ab.<br>Bei den Verben schreibst du die passende Form zur Person, also zu „nous + aller“ <b>allons</b>.</p>
 </div></div>
 
 <div class="schirm" id="frage"><form class="karte" autocomplete="off">
@@ -414,6 +414,18 @@ function zahlWort(n){
  let f=n==1e6?['un million']:n==2e6?['deux millions']:n==101?['cent-un','cent-et-un']:[zahl(n)];
  return{key:'z'+n,de,teile:[{l:'',fr:f}]};
 }
+/* ---------- Verben ---------- */
+const PERSON=['je','tu','il/elle','nous','vous','ils/elles'];
+const VERB=[['faire','machen','fais fais fait faisons faites font'],['aller','gehen','vais vas va allons allez vont'],['être','sein','suis es est sommes êtes sont'],
+ ["s'appeler",'heißen',"m'appelle t'appelles s'appelle nous_appelons vous_appelez s'appellent"],['avoir','haben','ai as a avons avez ont']];
+const VERBEN=VERB.flatMap(([v,de,f])=>f.split(' ').map((x,p)=>{const fr=x.replace('_',' '),j=v=='avoir'&&!p?"j'":PERSON[p]+' ';
+ return{key:'v'+v+p,v,p,de:PERSON[p]+' + '+v+' ('+de+')',kurz:PERSON[p]+' + '+v,voll:j+fr,teile:[{l:j.trim()+' …',fr:[fr]}]}}));
+// Wer das Fürwort mitschreibt, macht keinen Fehler. Bei „nous nous appelons“ gehört eines dazu.
+const VORN=[/^(je |j'|j )/,/^tu /,/^(il\/elle |il |elle |on )/,/^nous /,/^vous /,/^(ils\/elles |ils |elles )/];
+function ohneFuerwort(e,x){if(x.p==null)return e;const n=norm(e);return x.v=="s'appeler"&&(x.p==3||x.p==4)?n.replace(/^(nous|vous) (?=\1 )/,''):n.replace(VORN[x.p],'')}
+// Zehn Aufgaben: jedes Verb einmal im Singular und einmal im Plural, Personen gelost. Noch nie gelöste Formen gehen vor.
+function verbRunde(ok){const lose=[0,3].map(z=>{let best=null;for(let i=0;i<40;i++){const p=[0,1,2,Math.random()*3|0,Math.random()*3|0];for(let a=5;a>1;){const b=Math.random()*a--|0;[p[a],p[b]]=[p[b],p[a]]}
+  const w=p.map((n,v)=>VERBEN[v*6+z+n]),s=w.reduce((s,x)=>s+1/(1+(ok[x.key]||0)),0)+Math.random()*.5;if(!best||s>best.s)best={s,w}}return best.w});return lose.flat()}
 function lies(text,w){return text.trim().split('\n').map(z=>{
  const [d,f]=z.split(' | ').map(s=>s.trim()),dt=d.split(' // '),ft=f.split(' // ');
  return{key:w+f,de:dt.join(' / '),teile:ft.map((x,i)=>({l:ft.length<2?'':dt.length>1?dt[i]:d=='die Zwillinge'?['Buben','Mädchen'][i]:['männliche Form','weibliche Form'][i],fr:x.split('~')}))};
@@ -423,7 +435,8 @@ const WELTEN=[
  {name:'Salut ! Ça va ?',unter:'Unité 1',et:etappen(lies(U1,'1'))},
  {name:'Rendez-vous',unter:'Unité 2',et:etappen(lies(U2,'2'))},
  {name:'Voilà ma famille',unter:'Unité 3',et:etappen(lies(U3,'3'))},
- {name:'Les nombres',unter:'Zahlen',et:ZAHLEN.map(p=>p.map(zahlWort)),zieh:8}];
+ {name:'Les nombres',unter:'Zahlen',et:ZAHLEN.map(p=>p.map(zahlWort)),zieh:8},
+ {name:'Les verbes',unter:'Verben',et:Array(6).fill(VERBEN)}];
 
 /* ---------- Prüfen ---------- */
 const ohneAkz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -503,6 +516,7 @@ const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),B=400,HO=2
 /* ---------- Speicher ---------- */
 let S={auf:[0,0,0,0],fehler:{},ok:{},musik:true};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem('filou')||'{}'))}catch(e){}
+while(S.auf.length<WELTEN.length)S.auf.push(0);
 const sichern=()=>{try{localStorage.setItem('filou',JSON.stringify(S))}catch(e){}};
 /* ---------- Ton ---------- */
 let ac=null,musT=0,musI=0;
@@ -594,7 +608,8 @@ const THEMA=[
  {himmel:['#5fb7e8','#8fd0ee','#c6e7ef','#fbe3c0'],fern:'#a9b9d6',nah:'#7d8fb8',boden:'#9a8f86',kante:'#d8cdbd',fuge:'#6f645f',platt:'#c0563f',farbe:'#5fb7e8'},
  {himmel:['#ffb25e','#ffc87c','#ffdf9e','#fff0c4'],fern:'#f0a66a',nah:'#d97b52',boden:'#d9964a',kante:'#fff1d6',fuge:'#a8662a',platt:'#e85d75',farbe:'#ff9f43'},
  {himmel:['#4aa8e0','#7cc4ea','#aadcf0','#d8f0e4'],fern:'#8cc79a',nah:'#5fa866',boden:'#9b6a3c',kante:'#6cc044',fuge:'#754b25',platt:'#b9803f',farbe:'#7bc950'},
- {himmel:['#1c1646','#2c2264','#443183','#6b489c'],fern:'#3a2b70',nah:'#2a1e56',boden:'#6a5aa8',kante:'#b7a5f0',fuge:'#483a80',platt:'#f0b429',farbe:'#8c5bd6'}];
+ {himmel:['#1c1646','#2c2264','#443183','#6b489c'],fern:'#3a2b70',nah:'#2a1e56',boden:'#6a5aa8',kante:'#b7a5f0',fuge:'#483a80',platt:'#f0b429',farbe:'#8c5bd6'},
+ {himmel:['#7fd0e8','#a5dff0','#c9edf2','#eef7e0'],fern:'#9fd0b0',nah:'#6bb07a',boden:'#8a7a68',kante:'#6cc044',fuge:'#6b5a48',platt:'#b9803f',farbe:'#2fa58f'}];
 function kulisse(w){ // zwei Ebenen, je 800 px breit, nahtlos
  const t=THEMA[w],r=zufall(w+5),mach=f=>{const c=document.createElement('canvas');c.width=800;c.height=HO;f(c.getContext('2d'));return c};
  const huegel=(x,f,h,a,p)=>{x.fillStyle=f;for(let i=0;i<800;i++){const y=h+Math.sin(i/800*Math.PI*2*p)*a+Math.sin(i/800*Math.PI*2*(p*2+1))*a*.4;x.fillRect(i,Math.round(y),1,HO)}};
@@ -619,6 +634,7 @@ const mische=a=>{a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|
 function start(w,e,liste,extra){
  schaerfe(1);const W=WELTEN[w];let woerter=mische(liste||W.et[e]);
  if(W.zieh&&!liste)woerter=mische(woerter.sort((a,b)=>(S.ok[a.key]||0)-(S.ok[b.key]||0)).slice(0,W.zieh));
+ if(w==4&&!liste)woerter=verbRunde(S.ok);
  const alle=extra=='bonus'?WELTEN.flatMap(v=>v.et.flat()):W.et.flat(),da=new Set(woerter.map(x=>x.key));
  // bis zu zwei früher falsch geschriebene Wörter kommen in goldenen Kisten wieder
  const wdh=liste?[]:mische(alle.filter(x=>S.fehler[x.key]>0&&!da.has(x.key))).sort((a,b)=>S.fehler[b.key]-S.fehler[a.key]).slice(0,2);
@@ -635,7 +651,7 @@ function start(w,e,liste,extra){
  // Angreifende Vögel, mit jeder zweiten Etappe einer mehr
  if(!w){const ra=zufall(w*50+e+3),n=Math.min(4,1+(e>>1));for(let i=0;i<n;i++){const x=Math.round(260+(L.b-460)*(i+.3+ra()*.5)/n);L.geg.push({a:'a',x,y:34,x0:x,y0:34,b:14,h:11,r:-1,z:'kreis',t:60,dauer:Math.max(72,96-e*2)})}}
  P={fpuf:0,lad:0,zeig:0,x:40,y:100,vx:0,vy:0,b:10,h:21,hang:0,lift:null,r:0,boden:false,coy:0,puf:0,schutz:0,herz:5,sx:40,sy:100};
- kamera=0;teilchen=[];kul[w]=kul[w]||kulisse(w);if(w)[0,startRaum,startLabyrinth,startGorilla][w](e);for(const t in taste)taste[t]=false;
+ kamera=0;teilchen=[];kul[w]=kul[w]||kulisse(w);if(w)[0,startRaum,startLabyrinth,startGorilla,startFrosch][w](e);for(const t in taste)taste[t]=false;
  document.querySelector('[data-t=schuss]').style.display=w>1?'none':'';$('tAuf').textContent=w>1?'▼':'📦';zeigSchirm(null);zustand='lauf';musI=0;musL=w+e;musV=e;hud();hinwT=0;if(e<2){hinweis(SPIELART[w].start);hinwT=420}
 }
 const FLOSS=q=>q.a=='R'||q.a=='W';
@@ -718,7 +734,7 @@ function schrittLauf(){
  if(Math.abs(L.tor.x+16-P.x-5)<12&&P.y+P.h>L.tor.y){if(offen&&L.tor.auf>=40)geschafft();else if(!offen&&hinwT<=0)hinweis('Das Tor ist zu. Es fehlen noch '+L.kisten.filter(k=>k.st!='fertig').length+' Kisten.')}
  const zk=Math.max(0,Math.min(L.b-B,P.x-B/2+(P.r?-25:25)));kamera+=(zk-kamera)*.09;
 }
-function hud(){if(!L)return;if(L.w==4){$('hHerz').textContent='❤'.repeat(Math.max(0,P.herz))+'♡'.repeat(5-Math.max(0,P.herz));$('hCro').textContent='🐍 '+L.sn.length;$('hKis').textContent='✔ '+L.worte+(L.worte==1?' Wort':' Wörter');return}$('hHerz').textContent='❤'.repeat(P.herz)+'♡'.repeat(5-P.herz);$('hCro').textContent='🥐 '+L.croN;$('hKis').textContent='📦 '+L.kisten.filter(k=>k.st=='fertig').length+' / '+L.kisten.length}
+function hud(){if(!L)return;if(L.w==5){$('hHerz').textContent='❤'.repeat(Math.max(0,P.herz))+'♡'.repeat(5-Math.max(0,P.herz));$('hCro').textContent='🐍 '+L.sn.length;$('hKis').textContent='✔ '+L.worte+(L.worte==1?' Wort':' Wörter');return}$('hHerz').textContent='❤'.repeat(P.herz)+'♡'.repeat(5-P.herz);$('hCro').textContent='🥐 '+L.croN;$('hKis').textContent=(L.w==4?'🏠 ':'📦 ')+L.kisten.filter(k=>k.st=='fertig').length+' / '+L.kisten.length}
 function schrift(t,x,y,gr=9,f='#fff'){g.font='bold '+gr+'px Verdana';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#2a1a2e';g.lineJoin='round';g.strokeText(t,x,y);g.fillStyle=f;g.fillText(t,x,y)}
 // Wasser liegt vor Figur und Flößen, damit beides darin eintaucht
 function wasser(k,x0){const n=L.w==3;for(let x=x0;x<=x0+B/T+1;x++){if(x<0||x>=L.z[0].length||L.z[12][x]!='~')continue;const X=x*T-k;
@@ -765,7 +781,8 @@ const SPIELART=[
  {name:'Jump ’n’ Run',hilfe:'← → laufen, ↑ oder Leertaste springen, X oder F schießen, ↓ Kiste öffnen',start:'Mit X oder F schießt du mit der Steinschleuder!'},
  {name:'Weltraum',hilfe:'← → fliegen, Leertaste schießen, ↓ Kiste öffnen',start:'Schieß die fliegenden Kisten ab!\nSie landen am Boden, dort öffnest du sie mit ↓.'},
  {name:'Labyrinth',hilfe:'Pfeiltasten laufen, Kisten gehen beim Berühren auf',start:'Lauf zu den Kisten und weich den Geistern aus!\nCroissants drehen den Spieß um.'},
- {name:'Gorilla',hilfe:'← → laufen, Leertaste springen, ↑ ↓ klettern, ↓ Kiste öffnen',start:'Spring über die Fässer und klettere mit ↑ und ↓!\nErst alle Kisten, dann oben durchs Tor.'}];
+ {name:'Gorilla',hilfe:'← → laufen, Leertaste springen, ↑ ↓ klettern, ↓ Kiste öffnen',start:'Spring über die Fässer und klettere mit ↑ und ↓!\nErst alle Kisten, dann oben durchs Tor.'},
+ {name:'Straße und Fluss',hilfe:'Pfeiltasten hüpfen. Jedes Haus fragt nach einer Person: je, tu, il …',start:'Hüpf über die Straße und auf den Baumstämmen über den Fluss!\nJedes Haus fragt nach einer anderen Person.'}];
 const alleOffen=()=>L.kisten.every(k=>k.st=='fertig');
 function herzWeg(neu){P.herz--;P.schutz=110;spiele('au');if(P.herz<=0){P.herz=5;hinweis('Alle Herzen weg – neuer Anlauf.\nDeine gelösten Kisten bleiben offen!');neu()}hud()}
 function takt0(){uhr++;if(hinwT>0)hinwT--;if(P.schutz>0)P.schutz--;for(const p of teilchen){p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.t--}teilchen=teilchen.filter(p=>p.t>0)}
@@ -1009,19 +1026,89 @@ function maleGorilla(){
 }
 
 /* ========== Belohnungen: Pokale, Schlussbilder, Finale, Buchstaben-Schlange ========== */
+/* ========== Welt 5: Straße und Fluss, sechs Häuser für sechs Personen ========== */
+const HX=[34,100,167,233,300,366],REIHE=r=>192-16*r;
+const FROSCH=bild(["..kkk....kkk..",".kwwkkkkkkwwk.",".kwkggggggkwk.","kggggggggggggk","kgGggggggggGgk","kggGGGGGGGGggk",".kggggggggggk.","kgkgzzzzzzgkgk","kgkgzzzzzzgkgk",".kkggkkkkggkk."]);
+function startFrosch(e){
+ const s=1+Math.min(e,6)*.09,ph=()=>Math.random()*500;
+ L.bahn=[{r:1,v:-.42,l:28,n:e<3?3:4,art:'auto'},{r:2,v:.62,l:18,n:3,art:'roller'},{r:3,v:-.5,l:48,n:e<4?2:3,art:'bus'},{r:4,v:.78,l:30,n:e<2?2:3,art:'post'},
+  {r:6,v:.4,l:84,n:3,art:'stamm'},{r:7,v:-.36,l:52,n:4,art:'blatt',taucht:e>1},{r:8,v:.55,l:e<3?96:76,n:3,art:'stamm'},{r:9,v:-.38,l:e<4?72:60,n:4,art:'stamm'}].map(b=>({...b,v:b.v*s,ph:ph()}));
+ L.t=0;L.tot=0;L.kisten.forEach(k=>{k.p=k.wort.p;k.x=HX[k.p]-9;k.y=26});
+ L.cro=mische([[60,5],[130,5],[270,5],[340,5],[90,2],[310,3],[200,4]]).slice(0,4).map(([x,r])=>({x,r}));
+ P.schutz=0;froschHin(0);schaerfe(3)}
+function froschHin(r){Object.assign(P,{reihe:r,px:200,vx0:200,vr:r,hop:0,wunsch:null,pause:0,r:0});froschOrt()}
+function froschOrt(){const a=P.hop/8;P.x=P.px+(P.vx0-P.px)*a-5;P.y=REIHE(P.reihe+(P.vr-P.reihe)*a)-6-Math.sin(a*Math.PI)*6}
+const FW=500; // Umlauf je Spur, breiter als das Bild
+const imLauf=(b,t=L.t)=>Array.from({length:b.n},(_,i)=>{const c=(t+i*97)%300;return{x:((i*FW/b.n+b.ph+b.v*t)%FW+FW)%FW-100,l:b.l,weg:!!b.taucht&&i%2==0&&c>240,warnt:!!b.taucht&&i%2==0&&c>180}});
+const traeger=(r,x,t)=>{const b=L.bahn.find(b=>b.r==r);return b&&imLauf(b,t).find(o=>!o.weg&&x>o.x-5&&x<o.x+o.l+5)};
+const faehrt=(r,x,t)=>{const b=L.bahn.find(b=>b.r==r);return!!b&&imLauf(b,t).some(o=>x>o.x-5&&x<o.x+o.l+5)};
+// Welche Form fragt dieses Haus als nächste? Freie zuerst, dann gesperrte
+const hausForm=p=>{const o=L.kisten.filter(k=>k.p==p&&k.st!='fertig');return o.find(k=>k.st=='zu')||o[0]};
+function hausTuer(p){const k=hausForm(p);if(!k){spiele('platt');hinweis('Bei „'+PERSON[p]+'“ ist schon alles geschafft.\nLauf zu einem anderen Haus!');return}
+ if(!(k.st=='sperre'&&L.kisten.some(q=>q.st=='zu')))froschHin(0);oeffne(k)}
+function froschWeg(wasser){funken(P.px,P.y+10,wasser?'#bfe6ff':'#ffd23f',18);if(wasser)spiele('platsch');L.tot=36;L.nach=wasser?5:0;herzWeg(()=>{L.nach=0})}
+function huepfen(d){const[a,b]=RI[d],r=P.reihe+(b<0?1:b>0?-1:0);if(r<0)return;
+ if(a)P.r=a<0?1:0;
+ if(r>9){P.pause=20;const p=HX.findIndex(x=>Math.abs(x-P.px)<23);if(p<0){spiele('platt');P.pause=12}else hausTuer(p);return}
+ P.vx0=P.px;P.vr=P.reihe;P.px=Math.max(8,Math.min(392,P.px+a*16));P.reihe=r;P.hop=8;spiele('happ')}
+function schrittFrosch(){
+ takt0();if(siegPause())return;L.t++;
+ if(L.tot>0){if(--L.tot==0){froschHin(L.nach);P.schutz=90}return}
+ if(P.pause>0)P.pause--;
+ if(P.hop>0){if(--P.hop==0)P.pause=9}
+ else{const d=P.wunsch||P.pause<=0&&['hoch','links','rechts','auf'].find(t=>taste[t]);P.wunsch=null;if(d){huepfen(d);if(zustand!='lauf')return}}
+ if(P.reihe>5&&!P.hop){const o=traeger(P.reihe,P.px);if(!o){froschWeg(true);return}
+  P.px+=L.bahn.find(b=>b.r==P.reihe).v;if(P.px<2||P.px>398){froschWeg(true);return}}
+ if(P.reihe<5&&P.hop<5&&P.schutz<=0&&faehrt(P.reihe,P.px)){froschOrt();froschWeg(false);return}
+ froschOrt();
+ L.cro=L.cro.filter(c=>{if(c.r==P.reihe&&Math.abs(c.x-P.px)<13&&P.hop<4){L.croN++;spiele('cro');hud();return false}return true})}
+function maleWagen(b,o,y){const x=Math.round(o.x*3)/3,l=o.l,re=b.v>0,f=(a,h,w,k,c)=>{g.fillStyle=c;g.fillRect(re?x+a:x+l-a-w,y+h,w,k)}; // a zählt vom Heck
+ if(b.art=='roller'){f(1,10,5,5,'#2a1a2e');f(12,10,5,5,'#2a1a2e');f(2,6,9,5,'#7bc950');f(12,3,2,9,'#7bc950');f(11,2,4,1,'#2a1a2e');f(4,-1,5,7,'#2f5fd0');f(4,-6,5,5,'#ffcf9f');f(3,-7,6,3,'#e23b3b');return}
+ const h=b.art=='auto'?6:1;f(0,h,l,13-h,'#2a1a2e');
+ if(b.art=='auto'){f(5,1,17,6,'#2a1a2e');f(6,2,15,5,'#e85d5d');f(1,7,l-2,5,'#e85d5d');f(8,3,5,4,'#cfeaff');f(15,3,5,4,'#cfeaff')}
+ else if(b.art=='bus'){f(1,2,l-2,10,'#2fa58f');f(1,8,l-2,1,'#fff8ea');for(let i=0;i<5;i++)f(3+i*8,3,6,4,'#cfeaff');f(43,3,4,5,'#cfeaff')}
+ else{f(1,2,20,10,'#ffd23f');f(21,4,l-22,8,'#ffd23f');f(23,4,5,4,'#cfeaff');f(5,5,11,3,'#2f5fd0')}
+ f(l-2,9,1,2,'#fff3b0');for(const a of[4,l-9]){f(a,11,6,5,'#2a1a2e');f(a+2,13,2,1,'#b9b3c4')}}
+function maleHaus(p,x,y,an){ // an: Zustand der Tür
+ const w=['#f4e3c4','#ffd9c2','#dfe9f5','#f4e3c4','#ffd9c2','#dfe9f5'][p],f=(a,b,c,d,k)=>{g.fillStyle=k;g.fillRect(x+a,y+b,c,d)};
+ for(let i=0;i<11;i++)f(-30+i,11-i,60-i*2,1,i==10?'#2a1a2e':i%3?'#b5483a':'#94382c');f(-27,12,54,20,'#2a1a2e');f(-26,12,52,20,an=='leer'?'#c9bfae':w);
+ schrift(PERSON[p],x,y+20,7.6,an=='leer'||an=='fertig'?'#cdeebb':'#fff');
+ f(-8,22,16,10,'#2a1a2e');f(-7,23,14,9,{zu:'#ffd23f',alt:'#ffd23f',sperre:'#8f8a9c',fertig:'#4b9b2c',leer:'#8a7a68'}[an]);
+ schriftKlein({zu:'?',alt:'★',sperre:'×',fertig:'✓',leer:''}[an],x,y+31)}
+function schriftKlein(t,x,y,c='#2a1a2e'){g.font='bold 9px Verdana';g.textAlign='center';g.fillStyle=c;g.fillText(t,x,y)}
+function maleFrosch(){
+ const f=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ f('#4f9e3c',0,0,B,48);for(let i=0;i<40;i++)f('#3f8430',i*53%400,i*17%46,3,1);
+ f('#2f7fc4',0,48,B,64);for(let i=0;i<46;i++)f('#5aa5e0',((i*71+(i%4<2?1:-1)*L.t*.3)%420+420)%420-10,52+i%8*8,9,1);
+ f('#2a1a2e',0,47,B,1);f('#d8cdbd',0,112,B,16);f('#b8aa98',0,126,B,2);for(let x=0;x<B;x+=20)f('#c4b7a4',x,112,1,14);
+ f('#4a4658',0,128,B,64);for(let r=1;r<4;r++)for(let x=6;x<B;x+=26)f('#8f8a9c',x,REIHE(r)-1,12,1);
+ f('#d8cdbd',0,192,B,32);f('#b8aa98',0,192,B,2);for(let x=0;x<B;x+=20){f('#c4b7a4',x,194,1,14);f('#c4b7a4',x+10,208,1,16)}f('#c4b7a4',0,208,B,1);
+ for(let p=0;p<6;p++){const a=L.kisten.filter(k=>k.p==p),k=hausForm(p);maleHaus(p,HX[p],16,!a.length?'leer':!k?'fertig':k.st=='sperre'?'sperre':k.alt?'alt':'zu');
+  // Fenster unter dem Dach leuchten für jede gelöste Form
+  const n=Math.min(6,a.length),gut=a.filter(k=>k.st=='fertig').length;for(let i=0;i<n;i++){const x=HX[p]+(i<n/2?-23+i*6:23-4-(n-1-i)*6);f('#2a1a2e',x-1,40,6,6);f(i<gut?'#ffd23f':'#6b7a94',x,41,4,4)}}
+ for(const b of L.bahn){const y=REIHE(b.r);for(const o of imLauf(b)){if(o.x>B||o.x+o.l<0)continue;
+  if(b.r<5)continue;
+  if(b.art=='stamm'){f('#4a2c14',o.x,y+2,o.l,12);f('#8a5527',o.x+1,y+3,o.l-2,9);f('#a86c38',o.x+3,y+4,o.l-8,2);for(let i=8;i<o.l-10;i+=17)f('#6b3f1b',o.x+i,y+8,8,1);const e=b.v>0?o.x+o.l-5:o.x;f('#d9a868',e,y+3,5,10);f('#a86c38',e+2,y+6,1,4)}
+  else if(!o.weg)for(let i=0;i<3;i++){const X=o.x+i*17.5,w=o.warnt&&uhr>>3&1?1:0;f('#1d5c2e',X,y+3+w,17,10-w*2);f(o.warnt?'#7ea85a':'#4db35a',X+1,y+4+w,15,8-w*2);f('#2f7fc4',X+7,y+3,2,4);f('#ff9ad5',X+11,y+7,2,2)}}}
+ for(const c of L.cro)g.drawImage(CRO,c.x-5,REIHE(c.r)+3+(uhr>>4&1));
+ const fig=()=>{if(L.tot>0||blinkt())return;const b=P.hop?FIG.luft:FIG.steh;g.drawImage(b[P.r],P.px+(P.vx0-P.px)*P.hop/8-9,P.y)};
+ for(let r=4;r>0;r--){if(P.reihe==r)fig();const b=L.bahn.find(b=>b.r==r);for(const o of imLauf(b))if(o.x<B&&o.x+o.l>0)maleWagen(b,o,REIHE(r)-1)}
+ if(P.reihe>4||P.reihe<1)fig();
+ funkenMale();hinweisMale()}
+
 const einmalig=w=>{const da=new Set();return WELTEN[w].et.flat().filter(x=>!da.has(x.key)&&da.add(x.key))};
 // Bis Gold fehlen: Wörter, die noch nie richtig waren oder zuletzt Fehler hatten
 const offenGold=w=>einmalig(w).filter(x=>!S.ok[x.key]||S.fehler[x.key]);
 // 0 noch kein Pokal, 1 Silber, 2 Gold
 const pokalStand=w=>S.auf[w]<WELTEN[w].et.length?0:offenGold(w).length?1:2;
-const alleVier=()=>[0,1,2,3].every(w=>pokalStand(w)>0);
+const ALLE=WELTEN.map((_,w)=>w),alleWelten=()=>ALLE.every(w=>pokalStand(w)>0),finaleOffen=()=>!!S.finale||alleWelten();
 const POKAL=[['#8f8a9c','#77718a','#a7a1b5'],['#d5dce8','#98a4b8','#ffffff'],['#ffd23f','#d99a1c','#fff3b0']].map(([f,d,z])=>{const alt=[PAL.f,PAL.d,PAL.z];PAL.f=f;PAL.d=d;PAL.z=z;
  const b=bild(["..kkkkkkkkkkkk..","kkkfzffffffddkkk","kfkfzffffffddkfk","kfkfzffffffddkfk","kfkfzffffffddkfk","kffkfzffffddkffk",".kkkfzffffddkkk.","...kkfzffddkk...",".....kkffkk.....","......kffk......","......kffk......",".....kffffk.....","...kkkkkkkkkk...","...kttttttttk...","...kTTTTTTTTk...","...kkkkkkkkkk..."]);[PAL.f,PAL.d,PAL.z]=alt;return b});
 /* ---------- Gold- und Bonusrunde ---------- */
 function goldRunde(w){const offen=mische(offenGold(w)).slice(0,8),da=new Set(offen.map(x=>x.key));
  // mindestens fünf Kisten, sonst mit bekannten Wörtern auffüllen
  start(w,3,[...offen,...mische(einmalig(w).filter(x=>!da.has(x.key))).slice(0,Math.max(0,5-offen.length))],'gold');hinweis('Gold-Runde: Schreib jedes Wort beim ersten Mal richtig!')}
-function bonusRunde(){start(Math.random()*4|0,4,mische([0,1,2,3].flatMap(w=>mische(einmalig(w)).slice(0,2))),'bonus');hinweis('Bonusrunde: Wörter aus allen vier Welten!')}
+function bonusRunde(){start(Math.random()*4|0,4,mische(ALLE.filter(w=>pokalStand(w)>0).flatMap(w=>mische(einmalig(w)).slice(0,2))),'bonus');hinweis('Bonusrunde: Wörter aus allen Welten!')}
 /* ---------- Schlussbilder ---------- */
 function szeneStart(){L.szene=true;L.sz=0;L.st=pokalStand(L.w);zustand='szene';kamera=0;teilchen=[];hinwT=0;for(const t in taste)taste[t]=false;kul[0]=kul[0]||kulisse(0);kul[3]=kul[3]||kulisse(3);zeigSchirm(null);$('touch').classList.remove('an');spiele('tor')}
 function szeneSchritt(){
@@ -1061,6 +1148,11 @@ function maleSzene(){
   if(!unten)figur(AFFEN[1],186+(t>40&&t<70?(uhr>>1&1)*2:0),ay);
   else{g.save();g.translate(214-100,204);g.scale(1,-1);g.drawImage(AFFEN[0],-14,0);g.restore();for(let i=0;i<4;i++){const a=uhr/12+i*1.57;g.fillStyle='#ffd23f';g.fillRect(Math.round(114+Math.cos(a)*20),Math.round(172+Math.sin(a)*5),3,3)}}
   const x=Math.max(262,420-Math.max(0,t-90)*1.5);figur((x>262?geheFig(t):huepf(t,1)<-.3?FIG.luft:FIG.steh)[1],x,183+(x>262?0:huepf(t,26)))}
+ if(w==4){THEMA[4].himmel.forEach((f,i)=>{g.fillStyle=f;g.fillRect(0,i*44,B,HO)});g.fillStyle='#4f9e3c';g.fillRect(0,150,B,40);g.fillStyle='#2f7fc4';g.fillRect(0,184,B,40);
+  g.fillStyle='#5aa5e0';for(let i=0;i<24;i++)g.fillRect((i*67+t*.4)%420-10,188+i%5*8,9,1);
+  [34,96,158,242,304,366].forEach((x,p)=>maleHaus(p,x,146,t>40+p*22?'fertig':'leer'));
+  const x=Math.min(182,t*1.25-60),y=190;g.fillStyle='#4a2c14';g.fillRect(x-22,y+10,84,13);g.fillStyle='#8a5527';g.fillRect(x-21,y+11,82,10);g.fillStyle='#a86c38';g.fillRect(x-18,y+12,74,2);
+  const h=x<182?0:huepf(t,16);figur((h<-3?FIG.luft:FIG.steh)[0],x,y-9+h);figur(FROSCH,x+34,y+2+(x<182?0:huepf(t+14,18)))}
  funkenMale();
  if(t>150)schrift(L.st==2?'Gold!':'Welt geschafft!',B/2,Math.min(44,t*1.2-150),22,'#ffd23f');
  if(t>205)schrift(WELTEN[w].name,B/2,62,11);
@@ -1069,25 +1161,26 @@ function maleSzene(){
 }
 /* ---------- Urkunde ---------- */
 function urkunde(){
- const gold=[0,1,2,3].filter(w=>pokalStand(w)==2).length,n=[0,1,2,3].reduce((s,w)=>s+einmalig(w).filter(x=>S.ok[x.key]).length,0);
- $('uName').value=S.name||'';$('uZeile').textContent=S.name||' ';$('uText').textContent='hat alle vier Welten von Filou geschafft und '+n+' französische Wörter und Zahlen richtig geschrieben.';
- $('uPokale').innerHTML='';for(let w=0;w<4;w++){const i=document.createElement('img');i.src=POKAL[pokalStand(w)].toDataURL();i.alt=pokalStand(w)==2?'Goldpokal':'Silberpokal';$('uPokale').append(i)}
- $('uFuss').textContent=(gold==4?'Viermal Gold – ':'')+'Félicitations ! · '+new Date().toLocaleDateString('de-AT',{day:'numeric',month:'long',year:'numeric'});
+ const da=ALLE.filter(w=>pokalStand(w)),gold=da.filter(w=>pokalStand(w)==2).length,n=da.reduce((s,w)=>s+einmalig(w).filter(x=>S.ok[x.key]).length,0);
+ $('uName').value=S.name||'';$('uZeile').textContent=S.name||' ';$('uText').textContent='hat '+(da.length<ALLE.length?da.length+' Welten':'alle fünf Welten')+' von Filou geschafft und '+n+' französische Wörter, Zahlen und Verbformen richtig geschrieben.';
+ $('uPokale').innerHTML='';for(const w of da){const i=document.createElement('img');i.src=POKAL[pokalStand(w)].toDataURL();i.alt=pokalStand(w)==2?'Goldpokal':'Silberpokal';$('uPokale').append(i)}
+ $('uFuss').textContent=(gold==ALLE.length?'Fünfmal Gold – ':'')+'Félicitations ! · '+new Date().toLocaleDateString('de-AT',{day:'numeric',month:'long',year:'numeric'});
  clearTimeout(fUhr);zustand='menue';zeigSchirm('urkunde');$('hud').style.visibility='hidden';$('uName').focus()}
 
 /* ---------- Extra-Spiel: Buchstaben-Schlange ---------- */
-const SB=25,SH=12,SO=32,SFELD=[['#13294f','#17305c','#5fb7e8'],['#17122f','#1d173a','#ff9f43'],['#12331f','#163c25','#7bc950'],['#2a1846','#321d52','#b98bff']];
+const SB=25,SH=12,SO=32,SFELD=[['#13294f','#17305c','#5fb7e8'],['#17122f','#1d173a','#ff9f43'],['#12331f','#163c25','#7bc950'],['#2a1846','#321d52','#b98bff'],['#123a38','#174643','#5fd6c0']];
 const ISTB=/\p{L}/u,NAH=['eéèê','aàâ','cçsk','iîy','oôu','uùû','sçz','oôœ'];
 // Bilder und Schrift bei der Schlange dreifach aufgelöst, damit man é und è sicher unterscheidet
 function schaerfe(f){if(cv.width!=B*f){cv.width=B*f;cv.height=HO*f}g.setTransform(f,0,0,f,0,0);g.imageSmoothingEnabled=false}
-const schlangenWoerter=w=>einmalig(w).filter(x=>x.teile.length==1&&x.de.length<=28&&zeig(x.teile[0].fr[0]).length<=17&&[...x.teile[0].fr[0]].filter(c=>ISTB.test(c)).length>=3);
+const schlangenWoerter=w=>einmalig(w).filter(x=>x.teile.length==1&&(x.kurz||x.de).length<=28&&zeig(x.teile[0].fr[0]).length<=17&&[...x.teile[0].fr[0]].filter(c=>ISTB.test(c)).length>=3);
 function startSchlange(w){
- L={w:4,sw:w,e:0,b:B,kisten:[],cro:[],geg:[],schuss:[],lift:[],croN:0,schwer:new Set(),wort:null,worte:0,stapel:[],bu:[],stein:new Set(),tick:0,fal:0};
+ L={w:5,sw:w,e:0,b:B,kisten:[],cro:[],geg:[],schuss:[],lift:[],croN:0,schwer:new Set(),wort:null,worte:0,stapel:[],bu:[],stein:new Set(),tick:0,fal:0};
  P={x:0,y:0,h:0,b:0,herz:5,schutz:0,wunsch:null};kamera=0;teilchen=[];for(const t in taste)taste[t]=false;
  const st=(x,y)=>L.stein.add(x+','+y);
  if(w==1)for(const[x,y]of[[4,2],[20,2],[4,9],[20,9],[12,3],[12,8]])st(x,y);
  if(w==2)for(let y=2;y<10;y++)if(y<4||y>7){st(8,y);st(16,y)}
  if(w==3)for(let x=0;x<25;x++)if(x>2&&x<10||x>14&&x<22){st(x,3);st(x,8)}
+ if(w==4)for(const[x,y]of[[5,3],[6,3],[18,3],[19,3],[5,8],[6,8],[18,8],[19,8]])st(x,y);
  schlangeNeu();wortNeu();schaerfe(3);document.querySelector('[data-t=schuss]').style.display='none';$('tAuf').textContent='▼';
  zeigSchirm(null);zustand='lauf';musI=0;musL=w+2;musV=1;hud();hinweis('Friss die Buchstaben in der richtigen Reihenfolge!\n'+(TIPP?'Wisch in die Richtung, in die du willst.':'Start mit einer Pfeiltaste.'));hinwT=1e9}
 function schlangeNeu(){L.sn=[8,7,6,5].map(x=>({x,y:6}));L.sd='rechts';L.folge=[];L.wachs=0;L.ruht=true}
@@ -1121,7 +1214,7 @@ function maleSchlange(){
  for(let y=0;y<SH;y++)for(let x=0;x<SB;x++){g.fillStyle=x+y&1?f1:f2;g.fillRect(x*T,y*T+SO,T,T)}g.fillStyle=fk;g.fillRect(0,SO-1,B,1);
  for(const s of L.stein){const[x,y]=s.split(',').map(Number),X=x*T,Y=y*T+SO;g.fillStyle='#2a1a2e';g.fillRect(X,Y,T,T);g.fillStyle=fk;g.fillRect(X+1,Y+1,14,14);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(X+1,Y+9,14,6);g.fillStyle='rgba(255,255,255,.4)';g.fillRect(X+1,Y+1,14,2)}
  // Leiste: deutsches Wort und was schon gefressen ist
- const fert=L.ziel.map((c,i)=>i<L.pos||!ISTB.test(c)?c:'_').join(' ').replace(/ {3}/g,'   '),zeile=L.wort.de+'  =  '+fert;let gr=11;g.font='bold 11px Verdana';const br=g.measureText(zeile).width;if(br>388)gr=11*388/br;schrift(zeile,B/2,27,gr,'#ffd23f');
+ const fert=L.ziel.map((c,i)=>i<L.pos||!ISTB.test(c)?c:'_').join(' ').replace(/ {3}/g,'   '),zeile=(L.wort.kurz||L.wort.de)+'  =  '+fert;let gr=11;g.font='bold 11px Verdana';const br=g.measureText(zeile).width;if(br>388)gr=11*388/br;schrift(zeile,B/2,27,gr,'#ffd23f');
  for(const b of L.bu){const X=b.x*T+8,Y=b.y*T+SO+8,hilf=b.r&&L.fehl>=2&&uhr>>3&1;g.fillStyle='#2a1a2e';g.beginPath();g.arc(X,Y,8,0,7);g.fill();g.fillStyle=hilf?'#7bc950':'#fff6e0';g.beginPath();g.arc(X,Y,7,0,7);g.fill();g.font='bold 12px Verdana';g.textAlign='center';g.fillStyle='#2a1a2e';g.fillText(b.c,X,Y+4)}
  // Schlange im Ringelshirt, vorne Filou
  for(let i=L.sn.length-1;i>0;i--){const s=L.sn[i],X=s.x*T,Y=s.y*T+SO,r=i==L.sn.length-1?3:1;g.fillStyle='#2a1a2e';g.fillRect(X+r-1,Y+r-1,T-2*r+2,T-2*r+2);g.fillStyle=i%2?'#fff8ea':'#2f5fd0';g.fillRect(X+r,Y+r,T-2*r,T-2*r);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(X+r,Y+r,T-2*r,2)}
@@ -1137,10 +1230,10 @@ function geschafft(){
 function endeKarte(){
  zustand='ende';if(!L.szene)spiele('tor');const W=WELTEN[L.w],{w,e}=L,letzte=!L.extra&&e+1>=W.et.length,st=pokalStand(w),t=$('eText');t.innerHTML='';
  $('eTitel').textContent=letzte?'Welt geschafft!':L.extra=='gold'?(st==2?'Gold geholt!':'Gold-Runde geschafft!'):L.extra?'Bonusrunde geschafft!':'Etappe '+(e+1)+' geschafft!';
- absatz(t,L.kisten.length+' Kisten geöffnet, '+L.croN+' Croissants gesammelt.');
+ absatz(t,L.kisten.length+(L.w==4?' Verbformen gelöst, ':' Kisten geöffnet, ')+L.croN+' Croissants gesammelt.');
  if(L.neu)absatz(t,st==2?'🏆 Goldpokal für „'+W.name+'“!':'🏆 Silberpokal für „'+W.name+'“! Gold gibt es, wenn du alle Wörter ohne Fehler kannst.');
  if(L.neu&&L.vor==0)absatz(t,'🐍 Extra-Spiel freigeschaltet: die Buchstaben-Schlange!');
- const finale=alleVier()&&!S.finale;if(finale){S.finale=1;sichern();absatz(t,'🎉 Alle vier Pokale! Hol dir deine Urkunde und spiel die Bonusrunde.')}
+ const finale=alleWelten()&&!S.finale;if(finale){S.finale=1;sichern();absatz(t,'🎉 Alle fünf Pokale! Hol dir deine Urkunde und spiel die Bonusrunde.')}
  if(L.schwer.size)schwerListe(t);else absatz(t,'Kein einziger Fehler. Magnifique !');
  const k=$('eKnopf');k.innerHTML='';
  if(finale)k.append(knopf('Urkunde ansehen',urkunde));
@@ -1151,20 +1244,20 @@ function endeKarte(){
  k.append(knopf('Menü',menue,'leise'));zeigSchirm('ende');k.firstChild.focus()}
 function pokalZeile(d,w){
  const st=pokalStand(w),z=document.createElement('div');z.className='pokal';const i=document.createElement('img');i.src=POKAL[st].toDataURL();i.alt='';if(!st)i.style.opacity=.45;
- const s=document.createElement('span'),n=offenGold(w).length;s.textContent=st==2?'Goldpokal!':st?'Silber! Noch '+n+(n==1?' Wort':' Wörter')+' bis Gold':'Schaff alle Etappen für den Pokal';z.append(i,s);d.append(z);
+ const s=document.createElement('span'),n=offenGold(w).length;s.textContent=st==2?'Goldpokal!':st?'Silber! Noch '+n+(w==4?n==1?' Form':' Formen':n==1?' Wort':' Wörter')+' bis Gold':'Schaff alle Etappen für den Pokal';z.append(i,s);d.append(z);
  if(st==1)d.append(knopf('Gold-Runde',()=>{audioAn();goldRunde(w)}));
  const r=S.rekord&&S.rekord[w],b=knopf(st?'🐍 Schlange'+(r?' · Rekord '+r:''):'🔒 Schlange',()=>{audioAn();startSchlange(w)});b.disabled=!st;d.append(b)}
-function finaleZeile(){const f=$('finale'),n=[0,1,2,3].filter(w=>pokalStand(w)).length,offen=n==4;f.innerHTML='';const s=document.createElement('span');s.textContent=offen?'Alle vier Pokale geholt! Félicitations !':'Großes Finale: '+n+' von 4 Pokalen';
+function finaleZeile(){const f=$('finale'),n=ALLE.filter(w=>pokalStand(w)).length,offen=finaleOffen();f.innerHTML='';const s=document.createElement('span');s.textContent=n==ALLE.length?'Alle fünf Pokale geholt! Félicitations !':'Großes Finale: '+n+' von '+ALLE.length+' Pokalen';
  const u=knopf((offen?'':'🔒 ')+'Urkunde',urkunde),b=knopf((offen?'':'🔒 ')+'Bonusrunde',()=>{audioAn();bonusRunde()});u.disabled=b.disabled=!offen;f.append(s,u,b)}
 
 /* ---------- Verteiler ---------- */
-function schritt(){[schrittLauf,schrittRaum,schrittLabyrinth,schrittGorilla,schrittSchlange][L.w]()}
-function male(){if(L.szene)maleSzene();else[maleLauf,maleRaum,maleLabyrinth,maleGorilla,maleSchlange][L.w]()}
+function schritt(){[schrittLauf,schrittRaum,schrittLabyrinth,schrittGorilla,schrittFrosch,schrittSchlange][L.w]()}
+function male(){if(L.szene)maleSzene();else[maleLauf,maleRaum,maleLabyrinth,maleGorilla,maleFrosch,maleSchlange][L.w]()}
 /* ---------- Kiste und Frage ---------- */
 let F=null,fUhr=0;
 function oeffne(k){
  if(k.st=='sperre'){
-  if(L.kisten.some(q=>q.st=='zu')){hinweis('Diese Kiste ist gesperrt. Löse zuerst eine andere!');spiele('falsch');return}
+  if(L.kisten.some(q=>q.st=='zu')){hinweis((L.w==4?'Dieses Haus':'Diese Kiste')+' ist gesperrt. Löse zuerst '+(L.w==4?'ein anderes!':'eine andere!'));spiele('falsch');return}
   frag({k:null,wort:zwischenwort(k.wort),vers:0,danach:k});return}
  frag({k,wort:k.wort,vers:k.vers});
 }
@@ -1173,38 +1266,38 @@ function zwischenwort(nicht){const zu=new Set(L.kisten.filter(q=>q.st!='fertig')
  const a=L.kisten.filter(q=>q.st=='fertig'&&!zu.has(q.wort.key)).map(q=>q.wort),b=L.alle.filter(x=>!zu.has(x.key));return mische(a.length?a:b)[0]}
 function frag(f){
  F=f;zustand='frage';for(const t in taste)taste[t]=false;
- $('fOben').textContent=(f.danach?'Zuerst ein anderes Wort, dann ist die Kiste wieder frei':f.k.alt?'Goldene Kiste: ein Wort zum Wiederholen':L.extra=='bonus'?'Bonusrunde':L.extra?'Gold-Runde':WELTEN[L.w].name)+' · noch '+(3-f.vers)+(3-f.vers==1?' Versuch':' Versuche');
+ $('fOben').textContent=(f.danach?(L.w==4?'Zuerst eine andere Form, dann ist das Haus wieder frei':'Zuerst ein anderes Wort, dann ist die Kiste wieder frei'):f.k.alt?(L.w==4?'Zum Wiederholen':'Goldene Kiste: ein Wort zum Wiederholen'):L.extra=='bonus'?'Bonusrunde':L.extra?'Gold-Runde':WELTEN[L.w].name)+' · noch '+(3-f.vers)+(3-f.vers==1?' Versuch':' Versuche');
  document.body.classList.toggle('ziffern',f.wort.teile.some(t=>/[0-9]/.test(t.fr[0])));$('fDe').textContent=f.wort.de;$('meldung').textContent='';$('fFelder').innerHTML='';
  f.wort.teile.forEach((t,i)=>{const d=document.createElement('div');d.className='feld';const l=document.createElement('label');l.textContent=t.l||'auf Französisch';l.htmlFor='ein'+i;const n=document.createElement('input');n.id='ein'+i;n.type='text';n.spellcheck=false;n.autocomplete='off';n.setAttribute('autocapitalize','off');n.setAttribute('autocorrect','off');n.lang='fr';if(TIPP)n.inputMode='none';const m=document.createElement('div');m.className='maske';d.append(l,n,m);$('fFelder').append(d);n.onfocus=()=>F&&(F.feld=n)});
  $('fOk').disabled=$('fWeg').disabled=false;zeigSchirm('frage');$('ein0').focus();
 }
 function pruefeFrage(){
- if(!F||F.zu)return;const felder=[...$('fFelder').children],er=F.wort.teile.map((t,i)=>pruefe(felder[i].querySelector('input').value,t.fr));
+ if(!F||F.zu)return;const felder=[...$('fFelder').children],er=F.wort.teile.map((t,i)=>pruefe(ohneFuerwort(felder[i].querySelector('input').value,F.wort),t.fr));
  if(er.some(e=>e.leer)){$('meldung').textContent=er.length>1?'Füll bitte beide Felder aus.':'Schreib etwas ins Feld.';felder[er.findIndex(e=>e.leer)].querySelector('input').focus();return}
  er.forEach((e,i)=>{felder[i].classList.toggle('gut',e.gut);const m=felder[i].querySelector('.maske');m.innerHTML='';if(!e.gut)e.maske.forEach(c=>{const s=document.createElement('span');s.className=c.s;s.textContent=c.s=='fehl'?'_':c.c==' '?'␣':c.c;m.append(s)})});
  const key=F.wort.key;
  if(er.every(e=>e.gut)){
   F.zu=true;S.ok[key]=(S.ok[key]||0)+1;if(S.fehler[key]&&!L.schwer.has(F.wort))S.fehler[key]=L.extra=='gold'?0:S.fehler[key]-1;if(!S.fehler[key])delete S.fehler[key];sichern();
-  const l=F.wort.teile.map(t=>t.fr[0]);meldung('Richtig!',l.join(' / '));spiele('gut');sprich(l.join(', '));$('fOk').disabled=$('fWeg').disabled=true;
+  const l=F.wort.teile.map(t=>t.fr[0]);meldung('Richtig!',F.wort.voll||l.join(' / '));spiele('gut');sprich(F.wort.voll?F.wort.voll.replace(/\/elles?/,''):l.join(', '));$('fOk').disabled=$('fWeg').disabled=true;
   // Ein gelöstes Wort gibt alle gesperrten Kisten wieder frei
-  if(F.k)F.k.st='fertig';for(const q of L.kisten)if(q.st=='sperre'){q.st='zu';q.vers=0}
-  const f=F;fUhr=setTimeout(()=>{if(f.danach){F=null;frag({k:f.danach,wort:f.danach.wort,vers:0})}else{funken(f.k.x+9,f.k.y,'#7bc950',18);zurueck();if(L.kisten.every(q=>q.st=='fertig')){hinweis(L.w==1||L.w==2?'Alle Kisten offen!':L.w==3?'Alle Kisten offen! Klettere hinauf zum Tor!':'Alle Kisten offen! Lauf zum Tor!');spiele('tor')}}},1400);return}
+  hinwT=0;if(F.k)F.k.st='fertig';for(const q of L.kisten)if(q.st=='sperre'){q.st='zu';q.vers=0}
+  const f=F;fUhr=setTimeout(()=>{if(f.danach){F=null;frag({k:f.danach,wort:f.danach.wort,vers:0})}else{funken(f.k.x+9,f.k.y,'#7bc950',18);zurueck();if(L.kisten.every(q=>q.st=='fertig')){hinweis(L.w==4?'Alle Formen geschafft!':L.w==1||L.w==2?'Alle Kisten offen!':L.w==3?'Alle Kisten offen! Klettere hinauf zum Tor!':'Alle Kisten offen! Lauf zum Tor!');spiele('tor')}}},1400);return}
  const jetzt=er.map((e,i)=>norm(felder[i].querySelector('input').value)).join('|');
  if(jetzt===F.letzte){$('meldung').textContent='Das hast du gerade schon probiert. Ändere erst etwas!';return}F.letzte=jetzt;
  F.vers++;if(F.k)F.k.vers=F.vers;spiele('falsch');
  const rest=3-F.vers;$('fOben').textContent=$('fOben').textContent.replace(/noch .*/,rest?'noch '+rest+(rest==1?' Versuch':' Versuche'):'Lösung');
  if(F.vers==1){S.fehler[key]=Math.min(3,(S.fehler[key]||0)+1);sichern()}L.schwer.add(F.wort);
  if(F.vers>=3){
-  F.zu=true;const l=F.wort.teile.map(t=>t.fr[0]).join(' / '),sek=Math.min(9,Math.round(3.5+l.length*.12));
+  F.zu=true;const l=F.wort.voll||F.wort.teile.map(t=>t.fr[0]).join(' / '),sek=Math.min(9,Math.round(3.5+l.length*.12));
   $('fOk').disabled=$('fWeg').disabled=true;felder.forEach(d=>{d.querySelector('input').disabled=true});
-  meldung('Merk dir die Lösung! '+(F.k?'Danach löst du zuerst ein anderes Wort.':'Gleich kommt ein anderes Wort.'),l);
-  const f=F;fUhr=setTimeout(()=>{if(f.k){f.k.st='sperre';f.k.vers=0;zurueck();if(L.kisten.some(q=>q.st=='zu'))hinweis('Kiste gesperrt. Löse erst eine andere, dann komm zurück!')}else{const w=zwischenwort(f.danach.wort);F=null;frag({k:null,wort:w,vers:0,danach:f.danach})}},sek*1000);return}
+  meldung('Merk dir die Lösung! '+(F.k?(L.w==4?'Danach löst du zuerst eine andere Form.':'Danach löst du zuerst ein anderes Wort.'):'Gleich kommt ein anderes Wort.'),l);
+  const f=F;fUhr=setTimeout(()=>{if(f.k){f.k.st='sperre';f.k.vers=0;zurueck();if(L.kisten.some(q=>q.st=='zu'))hinweis(L.w==4?'Haus gesperrt. Löse erst ein anderes, dann komm zurück!':'Kiste gesperrt. Löse erst eine andere, dann komm zurück!')}else{const w=zwischenwort(f.danach.wort);F=null;frag({k:null,wort:w,vers:0,danach:f.danach})}},sek*1000);return}
  const i=er.findIndex(e=>!e.gut);$('meldung').textContent=er[i].text;const n=felder[i].querySelector('input');n.focus();n.setSelectionRange(n.value.length,n.value.length);
 }
 function meldung(a,b){$('meldung').textContent=a;const s=document.createElement('span');s.className='loesung';s.lang='fr';s.textContent=b;$('meldung').append(s)}
 function zurueck(){F=null;zeigSchirm(null);zustand='lauf';P.schutz=Math.max(P.schutz,90);hud();document.activeElement&&document.activeElement.blur()}
 /* ---------- Schirme ---------- */
-function zeigSchirm(id){for(const s of['menue','frage','ende','liste','urkunde'])$(s).classList.toggle('an',s==id);$('hud').style.visibility=L&&id!='menue'?'visible':'hidden';$('touch').classList.toggle('an',!id&&!(L&&(L.w==2||L.w==4)))}
+function zeigSchirm(id){for(const s of['menue','frage','ende','liste','urkunde'])$(s).classList.toggle('an',s==id);$('hud').style.visibility=L&&id!='menue'?'visible':'hidden';$('touch').classList.toggle('an',!id&&!(L&&(L.w==2||L.w==5)))}
 const knopf=(t,f,c)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;if(c)b.className=c;return b};
 function menue(){
  clearTimeout(fUhr);F=null;zustand='menue';$('welten').innerHTML='';
@@ -1212,11 +1305,14 @@ function menue(){
   d.children[0].style.background=THEMA[w].farbe;d.children[1].textContent=W.name;d.children[2].textContent=W.unter+' · '+Math.min(S.auf[w],W.et.length)+' / '+W.et.length+' Etappen';
   W.et.forEach((_,e)=>{const b=knopf(e+1,()=>{audioAn();start(w,e)},e<S.auf[w]?'fertig':'');b.disabled=e>S.auf[w];b.setAttribute('aria-label',W.unter+', Etappe '+(e+1));d.children[3].append(b)});
   {const a=document.createElement('div');a.className='art';const b=document.createElement('b');b.textContent='Spiel: '+SPIELART[w].name;a.append(b,document.createElement('br'),SPIELART[w].hilfe);d.insertBefore(a,d.children[3])}
-  d.append(knopf('Wörter ansehen',()=>wortliste(w),'leise'));pokalZeile(d,w);$('welten').append(d)});finaleZeile();
+  d.append(knopf(w==4?'Formen ansehen':'Wörter ansehen',()=>wortliste(w),'leise'));pokalZeile(d,w);$('welten').append(d)});finaleZeile();
  zeigSchirm('menue');
 }
 function wortliste(w){const W=WELTEN[w];$('lTitel').textContent=W.unter+': '+W.name;$('lTab').innerHTML='';const da=new Set();
- W.et.flat().forEach(x=>{if(da.has(x.key))return;da.add(x.key);const r=$('lTab').insertRow(),f=S.fehler[x.key]?'#c43c3c':S.ok[x.key]?'#2e7d1f':'';r.insertCell().textContent=x.de;const c=r.insertCell();c.lang='fr';c.textContent=x.teile.map(t=>t.fr[0]).join(' / ');c.style.color=f;c.style.fontWeight='bold'});
+ if(w==4){const z=(r,t,fett,f)=>{const c=r.insertCell();c.textContent=t;c.lang='fr';if(fett)c.style.fontWeight='bold';if(f)c.style.color=f};
+  const k=$('lTab').insertRow();z(k,'');VERB.forEach(v=>z(k,v[0]+' ('+v[1]+')',true));
+  PERSON.forEach((p,i)=>{const r=$('lTab').insertRow();z(r,p);VERB.forEach((_,v)=>{const x=VERBEN[v*6+i];z(r,x.teile[0].fr[0],true,S.fehler[x.key]?'#c43c3c':S.ok[x.key]?'#2e7d1f':'')})})}
+ else W.et.flat().forEach(x=>{if(da.has(x.key))return;da.add(x.key);const r=$('lTab').insertRow(),f=S.fehler[x.key]?'#c43c3c':S.ok[x.key]?'#2e7d1f':'';r.insertCell().textContent=x.de;const c=r.insertCell();c.lang='fr';c.textContent=x.teile.map(t=>t.fr[0]).join(' / ');c.style.color=f;c.style.fontWeight='bold'});
  zeigSchirm('liste');$('liste').scrollTop=0}
 /* ---------- Eigene Tastatur ---------- */
 // Am Handy ersetzt sie die Gerätetastatur, deren Vorschläge die Lösung verraten würden
@@ -1231,10 +1327,10 @@ function tastatur(){
  const d=document.createElement('div'),los=(t,f)=>{const b=taste(t,null,'breit');b.lang='de';b.onclick=f;return b};
  const z=los('Zurück',()=>F&&!F.zu&&zurueck()),p=los('Prüfen',()=>pruefeFrage());z.classList.add('leise');d.append(z,taste('Leerzeichen',tu(rein(' ')),'leer'),p);k.append(d)}
 if(TIPP){document.body.classList.add('tipp');tastatur();
- [['◀ ▶ laufen, ▲ springen, 🎯 schießen, 📦 Kiste öffnen','Mit 🎯 schießt du mit der Steinschleuder!'],['◀ ▶ fliegen, 🎯 schießen, 📦 Kiste öffnen','Schieß die fliegenden Kisten ab!\nSie landen am Boden, dort öffnest du sie mit 📦.'],['Wischen zum Lenken, Kisten gehen beim Berühren auf','Wisch in die Richtung, in die du laufen willst!\nWeich den Geistern aus. Croissants drehen den Spieß um.'],['◀ ▶ laufen, ▲ springen und hinauf, ▼ hinunter und Kiste öffnen','Spring über die Fässer und klettere mit ▲ und ▼!\nErst alle Kisten, dann oben durchs Tor.']].forEach(([h,s],i)=>{SPIELART[i].hilfe=h;SPIELART[i].start=s})}
+ [['◀ ▶ laufen, ▲ springen, 🎯 schießen, 📦 Kiste öffnen','Mit 🎯 schießt du mit der Steinschleuder!'],['◀ ▶ fliegen, 🎯 schießen, 📦 Kiste öffnen','Schieß die fliegenden Kisten ab!\nSie landen am Boden, dort öffnest du sie mit 📦.'],['Wischen zum Lenken, Kisten gehen beim Berühren auf','Wisch in die Richtung, in die du laufen willst!\nWeich den Geistern aus. Croissants drehen den Spieß um.'],['◀ ▶ laufen, ▲ springen und hinauf, ▼ hinunter und Kiste öffnen','Spring über die Fässer und klettere mit ▲ und ▼!\nErst alle Kisten, dann oben durchs Tor.'],['◀ ▶ ▲ ▼ hüpfen. Jedes Haus fragt nach einer Person: je, tu, il …','Hüpf über die Straße und auf den Baumstämmen über den Fluss!\nJedes Haus fragt nach einer anderen Person.']].forEach(([h,s],i)=>{SPIELART[i].hilfe=h;SPIELART[i].start=s})}
 /* ---------- Wischen im Labyrinth und bei der Schlange ---------- */
 let wisch=null;
-addEventListener('pointerdown',e=>{wisch=L&&zustand=='lauf'&&(L.w==2||L.w==4)&&!e.target.closest('button')?[e.clientX,e.clientY]:null;if(wisch)audioAn()});
+addEventListener('pointerdown',e=>{wisch=L&&zustand=='lauf'&&(L.w==2||L.w==5)&&!e.target.closest('button')?[e.clientX,e.clientY]:null;if(wisch)audioAn()});
 addEventListener('pointermove',e=>{if(!wisch)return;const x=e.clientX-wisch[0],y=e.clientY-wisch[1];if(Math.max(Math.abs(x),Math.abs(y))<22)return;
  druck(Math.abs(x)>Math.abs(y)?x>0?'rechts':'links':y>0?'auf':'hoch');wisch=[e.clientX,e.clientY]});
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>wisch=null);
@@ -1243,9 +1339,10 @@ if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.se
 /* ---------- Eingabe ---------- */
 const TAST={ArrowLeft:'links',KeyA:'links',ArrowRight:'rechts',KeyD:'rechts',ArrowUp:'hoch',KeyW:'hoch',Space:'sprung',ArrowDown:'auf',KeyS:'auf',KeyE:'auf',KeyX:'schuss',KeyF:'schuss',Enter:'auf'};
 // ↑ springt, klettert, schießt oder lenkt, je nach Spielart
-const umTaste=t=>L&&(L.w==0&&t=='hoch'?'sprung':L.w==1&&(t=='hoch'||t=='sprung')?'schuss':t);
+const umTaste=t=>L&&(L.w==0&&t=='hoch'?'sprung':L.w==1&&(t=='hoch'||t=='sprung')?'schuss':L.w==4&&t=='sprung'?'hoch':t);
 function druck(t){if(zustand!='lauf')return;t=umTaste(t);
- if(L.w==4){if(RI[t]){const l=L.folge.length?L.folge[L.folge.length-1]:L.sd;if((t!=l||L.ruht)&&t!=GEGEN[l]&&L.folge.length<3)L.folge.push(t)}return}
+ if(L.w==4){if(RI[t]){P.wunsch=t;if(P.pause<8)P.pause=8;taste[t]=true}return}
+ if(L.w==5){if(RI[t]){const l=L.folge.length?L.folge[L.folge.length-1]:L.sd;if((t!=l||L.ruht)&&t!=GEGEN[l]&&L.folge.length<3)L.folge.push(t)}return}
  if(L.w==2){if(RI[t]){P.wunsch=t;taste[t]=true}return}
  if(!taste[t]){
   if(t=='sprung'||L.w==3&&t=='hoch'&&!leiterBei(P.g))P.puf=8;if(t=='schuss')P.fpuf=8;
